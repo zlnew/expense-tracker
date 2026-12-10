@@ -1,0 +1,42 @@
+version: 1
+specs: [.nova/specs/*.md]
+default_profile: standard
+checks:
+  php:
+    run: |
+      set -e
+      composer install -q --no-interaction --no-progress --prefer-dist --no-scripts --ignore-platform-req=ext-iconv
+      # PHP on this machine lacks extensions the app needs, so every php call runs in a container.
+      bin=$(mktemp -d)
+      trap 'rm -rf "$bin"' EXIT
+      report=$(dirname "$NOVA_REPORT")
+      printf '#!/bin/sh\nexec docker run --rm -i -u %s -v "%s:%s" -v "%s:%s" -w "$PWD" php:8.4-cli php "$@"\n' "$(id -u):$(id -g)" "$PWD" "$PWD" "$report" "$report" > "$bin/php"
+      chmod +x "$bin/php"
+      PATH="$bin:$PATH"
+      php artisan package:discover -q
+      cp .env.example .env
+      php artisan key:generate -q
+      npm ci --no-audit --no-fund
+      npm run build
+      npm run type-check
+      php vendor/bin/pest --log-junit "$NOVA_REPORT"
+    report: junit
+    timeout_seconds: 1800
+    proves: It builds, type-checks and the PHP tests pass
+    files: [composer.json, composer.lock, package.json, package-lock.json, phpunit.xml]
+  web:
+    setup: npm ci --no-audit --no-fund
+    run: 'npx vitest run --reporter=junit --outputFile="$NOVA_REPORT"'
+    report: junit
+    timeout_seconds: 900
+    proves: The front-end unit tests pass
+    files: [package.json, package-lock.json]
+profiles:
+  standard:
+    checks: [php, web]
+    owner_review: false
+rules:
+  - { source: "feature/*", target: "develop", merger: nova, profile: standard, method: squash }
+  - { source: "fix/*", target: "develop", merger: nova, profile: standard, method: squash }
+  - { source: "hotfix/*", target: "main", merger: owner, profile: standard }
+  - { source: "develop", target: "main", merger: owner, profile: standard }
