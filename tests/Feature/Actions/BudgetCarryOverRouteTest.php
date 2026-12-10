@@ -24,7 +24,7 @@ test('carry_over checkbox value reaches the backend via the store route', functi
     // Previous cycle: 500k planned, 300k spent => 200k leftover.
     $previous = Budget::factory()->for($user)->create([
         'period_start' => now()->startOfMonth()->subMonth(),
-        'period_end' => now()->endOfMonth()->subMonth(),
+        'period_end' => now()->startOfMonth()->subMonth()->endOfMonth(),
         'cutoff_day' => 1,
     ]);
     $prevItem = $previous->items()->create([
@@ -67,7 +67,7 @@ test('carry_over false via route does not roll over', function () {
 
     $previous = Budget::factory()->for($user)->create([
         'period_start' => now()->startOfMonth()->subMonth(),
-        'period_end' => now()->endOfMonth()->subMonth(),
+        'period_end' => now()->startOfMonth()->subMonth()->endOfMonth(),
         'cutoff_day' => 1,
     ]);
     $prevItem = $previous->items()->create([

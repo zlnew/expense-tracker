@@ -21,7 +21,7 @@ test('new budget with carry_over adds previous cycle leftover to planned amounts
     // Previous cycle: planned 500k, spent 300k => leftover 200k.
     $previous = Budget::factory()->for($user)->create([
         'period_start' => now()->startOfMonth()->subMonth(),
-        'period_end' => now()->endOfMonth()->subMonth(),
+        'period_end' => now()->startOfMonth()->subMonth()->endOfMonth(),
         'cutoff_day' => 1,
         'carry_over' => true,
     ]);
@@ -64,7 +64,7 @@ test('new budget without carry_over does not roll over', function () {
 
     $previous = Budget::factory()->for($user)->create([
         'period_start' => now()->startOfMonth()->subMonth(),
-        'period_end' => now()->endOfMonth()->subMonth(),
+        'period_end' => now()->startOfMonth()->subMonth()->endOfMonth(),
         'cutoff_day' => 1,
     ]);
     $prevItem = $previous->items()->create([
@@ -105,7 +105,7 @@ test('overspent previous cycle rolls over zero (never negative)', function () {
 
     $previous = Budget::factory()->for($user)->create([
         'period_start' => now()->startOfMonth()->subMonth(),
-        'period_end' => now()->endOfMonth()->subMonth(),
+        'period_end' => now()->startOfMonth()->subMonth()->endOfMonth(),
         'cutoff_day' => 1,
     ]);
     $prevItem = $previous->items()->create([
@@ -147,7 +147,7 @@ test('toggling carry_over on edit applies rollover once, not twice', function ()
     // Previous cycle with 200k leftover.
     $previous = Budget::factory()->for($user)->create([
         'period_start' => now()->startOfMonth()->subMonth(),
-        'period_end' => now()->endOfMonth()->subMonth(),
+        'period_end' => now()->startOfMonth()->subMonth()->endOfMonth(),
         'cutoff_day' => 1,
     ]);
     $prevItem = $previous->items()->create([
