@@ -209,7 +209,9 @@ test('ticket 2: internal balance transfers are identified as is_transfer and exc
     expect($summary['current_month_expenses'])->toBe(1_500_000);
 });
 
-test('ticket 2: monthly spending trend excludes internal transfer spikes', function () {
+test('ticket 2: monthly spending trend excludes internal transfer spikes', function (string $today, int $budgetMonth) {
+    $this->travelTo($today);
+
     $user = User::factory()->create();
     $accA = Balance::factory()->for($user)->create(['initial_amount' => 10_000_000, 'final_amount' => 10_000_000]);
     $accB = Balance::factory()->for($user)->create(['initial_amount' => 0, 'final_amount' => 0]);
@@ -243,13 +245,19 @@ test('ticket 2: monthly spending trend excludes internal transfer spikes', funct
     ]));
 
     $trend = GetMonthlySpendingTrend::run($user);
-    $currentMonthIndex = now()->month - 1;
+    $budgetMonthIndex = $budgetMonth - 1;
 
-    // The trend expense for this month should only be 100_000, not 5_100_000!
-    expect($trend[$currentMonthIndex]['expense'])->toBe(100_000);
-    // The trend income for this month should be 0, not 5_000_000!
-    expect($trend[$currentMonthIndex]['income'])->toBe(0);
-});
+    // The trend expense for this budget month should only be 100_000, not 5_100_000!
+    expect($trend[$budgetMonthIndex]['expense'])->toBe(100_000);
+    // The trend income for this budget month should be 0, not 5_000_000!
+    expect($trend[$budgetMonthIndex]['income'])->toBe(0);
+})->with([
+    'before the cutoff' => ['2026-07-10', 7],
+    'on the cutoff' => ['2026-07-25', 7],
+    'after the cutoff, in the next budget month' => ['2026-07-26', 8],
+    'last day of the month, in the next budget month' => ['2026-07-31', 8],
+    'in December' => ['2026-12-10', 12],
+]);
 
 // ============================================================================
 // Ticket 3: Promote Real Balance to Core Model & REST API
